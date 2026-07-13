@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>4 faixas</title>
+  <style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #000;
+    padding: 20px;
+    text-align: center;
+  }
+
+  /* Caixa do resistor */
+  #resistor {
+    width: 300px;
+    height: 80px;
+    background: #d4c19c; /* Cor típica de resistor */
+    margin: 20px auto;
+    border-radius: 20px;
+    position: relative;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 20px;
+    box-shadow: 0 0 10px #0003;
+  }
+
+  /* Cada faixa */
+  .band {
+    width: 20px;
+    height: 70px;
+    background: gray; /* cor padrão até o JS mudar */
+    border-radius: 4px;
+  }
+
+  #colors-selector {
+    margin-top: 80px;
+    text-align: left;
+    width: 250px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  label {
+    font-weight: bold;
+    color: #fff;
+  }
+
+  select {
+    width: 100%;
+    padding: 6px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: 1px solid #888;
+  }
+
+  button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 80px;
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #f3f3f3;
+  }
+</style>
+</head>
+<body>
+  <div id="resistor">
+    <div class="band" id="band1"></div>
+    <div class="band" id="band2"></div>
+    <div class="band" id="band3"></div>
+    <div class="band" id="band4"></div>
+  </div>
+  
+  <div id="colors-selector">
+    <label for="select1">1ª faixa:</label>
+    <select id="select1" data-band="1"></select><br><br>
+    
+    <label for="select2">2ª faixa:</label>
+    <select id="select2" data-band="1"></select><br><br>
+    
+    <label for="select3">3ª faixa:</label>
+    <select id="select3" data-band="1"></select><br><br>
+    
+    <label for="select4">4ª faixa:</label>
+    <select id="select4" data-band="1"></select><br><br>
+    
+    <button id="btnCalcular">Calcular</button>
+  </div>
+  
+  <script>
+    // Lista de cores que representam dígitos
+const digitColors = [
+  {name: "preto", value: 0, color: "#000000"},
+  {name: "marron", value: 1, color: "#8B4513"},
+  {name: "vermelho", value: 2, color: "#FF0000"},
+  {name: "laranja", value: 3, color: "#FFA500"},
+  {name: "amarelo", value: 4, color: "#FFFF00"},
+  {name: "verde", value: 5, color: "#008000"},
+  {name: "azul", value: 6, color: "#0000FF"},
+  {name: "violeta", value: 7, color: "#8B00FF"},
+  {name: "cinza", value: 8, color: "#808080"},
+  {name: "branco", value: 9, color: "#FFFFFF"},
+];
+
+// Lista de cores da 3ª banda que define o multiplicador
+const multiplierColors = [
+  { name: "Preto (×1)", value: 1, color: "#000000" },
+  { name: "Marrom (×10)", value: 10, color: "#8B4513" },
+  { name: "Vermelho (×100)", value: 100, color: "#FF0000" },
+  { name: "Laranja (×1k)", value: 1000, color: "#FFA500" },
+  { name: "Amarelo (×10k)", value: 10000, color: "#FFFF00" },
+  { name: "Verde (×100k)", value: 100000, color: "#008000" },
+  { name: "Azul (×1M)", value: 1000000, color: "#0000FF" },
+  { name: "Ouro (×0.1)", value: 0.1, color: "#FFD700" },
+  { name: "Prata (×0.01)", value: 0.01, color: "#C0C0C0" }
+];
+
+// Lista de cores da 4ª banda que define a porcentagem
+const toleranceColors = [
+  { name: "Marrom (±1%)", value: 1, color: "#8B4513" },
+  { name: "Vermelho (±2%)", value: 2, color: "#FF0000" },
+  { name: "Verde (±0.5%)", value: 0.5, color: "#008000" },
+  { name: "Azul (±0.25%)", value: 0.25, color: "#0000FF" },
+  { name: "Violeta (±0.1%)", value: 0.1, color: "#8B00FF" },
+  { name: "Cinza (±0.05%)", value: 0.05, color: "#808080" },
+  { name: "Ouro (±5%)", value: 5, color: "#FFD700" },
+  { name: "Prata (±10%)", value: 10, color: "#C0C0C0" }
+];
+
+// preencher os selects com as cores escolhidas pelo usuário   
+function preencherSelect(select, lista) {
+  lista.forEach(item => {
+    const opt = document.createElement("option");
+    opt.textContent = item.name;
+    opt.value = item.value;
+    opt.dataset.color = item.color;
+    select.appendChild(opt);
+  });
+}
+
+function preencherTodosSelects() {
+  preencherSelect(document.getElementById("select1"), digitColors);       // 1º dígito
+  preencherSelect(document.getElementById("select2"), digitColors);       // 2º dígito
+  preencherSelect(document.getElementById("select3"), multiplierColors);  // multiplicador
+  preencherSelect(document.getElementById("select4"), toleranceColors);   // tolerância
+}
+
+preencherTodosSelects();
+
+// atualizar a faixa e a banda de cores dos resistores automaticamente
+function atualizarFaixa(selectId, bandId) {
+  const select = document.getElementById(selectId);
+  const band = document.getElementById(bandId);
+  const selected = select.options[select.selectedIndex];
+
+  band.style.background = selected.dataset.color;
+}
+
+document.getElementById("select1").onchange = () => atualizarFaixa("select1", "band1");
+document.getElementById("select2").onchange = () => atualizarFaixa("select2", "band2");
+document.getElementById("select3").onchange = () => atualizarFaixa("select3", "band3");
+document.getElementById("select4").onchange = () => atualizarFaixa("select4", "band4");
+
+// calcula o valor do resistor
+function calcularResistor() {
+  const dig1 = parseInt(document.getElementById("select1").value);
+  const dig2 = parseInt(document.getElementById("select2").value);
+  const multiplicador = parseFloat(document.getElementById("select3").value);
+  const tolerancia = parseFloat(document.getElementById("select4").value);
+
+  const base = (dig1 * 10) + dig2;
+  const resultado = base * multiplicador;
+
+  alert(`Valor: ${resultado} Ω\nTolerância: ±${tolerancia}%`);
+}
+
+// botão corrigido que chama a função
+document.getElementById("btnCalcular").onclick = calcularResistor;
+  </script>
+</body>
+</html>
